@@ -13,7 +13,9 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopSubmenuOpen, setDesktopSubmenuOpen] = useState(false);
+  const [clinicSubmenuOpen, setClinicSubmenuOpen] = useState(false);
   const [mobileSubmenuOpen, setMobileSubmenuOpen] = useState(false);
+  const [mobileClinicOpen, setMobileClinicOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -146,9 +148,56 @@ export function Navbar() {
               <Link href="/convenios" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
                 UNIMED
               </Link>
-              <Link href="/sobre" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
-                A Clínica
-              </Link>
+
+              {/* Dropdown de A Clínica com Submenu Nossa Equipe */}
+              <div
+                className="relative"
+                onMouseEnter={() => setClinicSubmenuOpen(true)}
+                onMouseLeave={() => setClinicSubmenuOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setClinicSubmenuOpen((prev) => !prev)}
+                  className="flex items-center gap-1 hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors uppercase cursor-pointer py-2"
+                  aria-expanded={clinicSubmenuOpen}
+                >
+                  <span>A Clínica</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      clinicSubmenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {clinicSubmenuOpen && (
+                  <div className="absolute top-full left-0 w-56 pt-1.5 z-50">
+                    <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/20 shadow-xl p-2 space-y-1">
+                      <Link
+                        href="/sobre"
+                        onClick={() => setClinicSubmenuOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-[0.75rem] normal-case tracking-normal font-medium text-[#181C1A] dark:text-[#E2E8F0] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors"
+                      >
+                        Sobre a Clínica
+                      </Link>
+                      <Link
+                        href="/equipe"
+                        onClick={() => setClinicSubmenuOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-[0.75rem] normal-case tracking-normal font-semibold text-[#1B5E20] dark:text-[#4AB426] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] transition-colors"
+                      >
+                        Nossa Equipe
+                      </Link>
+                      <Link
+                        href="/#clinica"
+                        onClick={() => setClinicSubmenuOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-[0.75rem] normal-case tracking-normal font-medium text-[#181C1A] dark:text-[#E2E8F0] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors"
+                      >
+                        Estrutura &amp; Consultórios
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <Link href="/#avaliacoes" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
                 Avaliações
               </Link>
@@ -290,13 +339,48 @@ export function Navbar() {
                 >
                   Convênio UNIMED
                 </Link>
-                <Link
-                  href="/sobre"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
-                >
-                  Sobre a Clínica
-                </Link>
+
+                {/* Submenu Mobile de A Clínica com Nossa Equipe */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileClinicOpen((prev) => !prev)}
+                    className="w-full py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421] flex items-center justify-between cursor-pointer"
+                  >
+                    <span>A Clínica</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        mobileClinicOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {mobileClinicOpen && (
+                    <div className="pl-4 pr-2 py-1 space-y-1 border-l-2 border-[#4AB426]/50 ml-3 mt-1">
+                      <Link
+                        href="/sobre"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block py-1.5 px-2 text-xs font-medium text-[#4A5568] dark:text-[#CBD5E1] hover:text-[#1B5E20]"
+                      >
+                        Sobre a Clínica
+                      </Link>
+                      <Link
+                        href="/equipe"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block py-1.5 px-2 text-xs font-bold text-[#1B5E20] dark:text-[#4AB426]"
+                      >
+                        Nossa Equipe
+                      </Link>
+                      <Link
+                        href="/#clinica"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block py-1.5 px-2 text-xs font-medium text-[#4A5568] dark:text-[#CBD5E1] hover:text-[#1B5E20]"
+                      >
+                        Estrutura &amp; Consultórios
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
                 <Link
                   href="/#avaliacoes"
                   onClick={() => setMobileMenuOpen(false)}

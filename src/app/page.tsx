@@ -1,8 +1,8 @@
 import { Hero } from "@/components/Hero";
 import { UnimedBanner } from "@/components/UnimedBanner";
-import { StatsSection } from "@/components/StatsSection";
 import { TreatmentsGrid } from "@/components/TreatmentsGrid";
 import { ClinicGallery } from "@/components/ClinicGallery";
+import { TeamSection } from "@/components/TeamSection";
 import { ReviewsSection } from "@/components/ReviewsSection";
 import { BlogPreview } from "@/components/BlogPreview";
 import { FaqSection } from "@/components/FaqSection";
@@ -13,9 +13,9 @@ export default function HomePage() {
     <>
       <Hero />
       <UnimedBanner />
-      <StatsSection />
       <TreatmentsGrid />
       <ClinicGallery />
+      <TeamSection />
       <ReviewsSection />
       <BlogPreview />
       <FaqSection />

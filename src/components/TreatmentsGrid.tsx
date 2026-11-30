@@ -19,114 +19,105 @@ import {
 import { WhatsAppIcon } from "@/components/SocialIcons";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { GeometricLines } from "@/components/ui/GeometricLines";
-import { gsap } from "gsap";
 
-// Lista duplicada para criar loop lateral infinito e perfeitamente contínuo sem saltos
+// Lista duplicada para criar loop lateral infinito contínuo via GPU translate3d
 const LOOP_TREATMENTS = [...TREATMENTS, ...TREATMENTS];
 
 export function TreatmentsGrid() {
   const sectionRef = useRef<HTMLElement>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Estado mutável de alta performance para o loop 60/120fps em GPU
+  const posXRef = useRef<number>(0);
+  const targetXRef = useRef<number | null>(null);
+  const isHoveredRef = useRef<boolean>(false);
+  const isPausedRef = useRef<boolean>(false);
 
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Treatment | null>(null);
 
-  // 1. Esteira Contínua Ultra-Suave via requestAnimationFrame (Estilo C31-RicardoToledo)
   useEffect(() => {
-    const container = carouselRef.current;
-    if (!container) return;
+    isPausedRef.current = isPausedByUser;
+  }, [isPausedByUser]);
 
-    if (
+  // 1. Esteira Contínua Ultra-Suave GPU via translate3d (imune a zoom do Windows ou scrollLeft)
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const prefersReduced =
       typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let rafId: number;
-    let accumulator = 0;
-    const speedPerFrame = 0.5;
+    let lastTime = performance.now();
+    const speedPxPerSec = 52; // Deslizamento contínuo sereno e visível
 
-    const tick = () => {
-      if (!isPausedByUser && !isHovering && container) {
-        accumulator += speedPerFrame;
-        if (accumulator >= 1) {
-          const step = Math.floor(accumulator);
-          accumulator -= step;
-          container.scrollLeft += step;
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
 
-          const halfWidth = container.scrollWidth / 2;
-          if (halfWidth > 0 && container.scrollLeft >= halfWidth) {
-            container.scrollLeft -= halfWidth;
+      const halfWidth = track.scrollWidth / 2;
+
+      if (halfWidth > 0) {
+        if (targetXRef.current !== null) {
+          // Interpolação suave até o card selecionado
+          const diff = targetXRef.current - posXRef.current;
+          posXRef.current += diff * Math.min(1, dt * 7);
+          if (Math.abs(diff) < 0.8) {
+            posXRef.current = targetXRef.current;
+            targetXRef.current = null;
           }
+        } else if (!prefersReduced && !isPausedRef.current && !isHoveredRef.current) {
+          posXRef.current -= speedPxPerSec * dt;
         }
+
+        // Wrap infinito perfeito dentro da primeira metade [-halfWidth, 0]
+        if (posXRef.current <= -halfWidth) {
+          posXRef.current += halfWidth;
+          if (targetXRef.current !== null) targetXRef.current += halfWidth;
+        } else if (posXRef.current > 0) {
+          posXRef.current -= halfWidth;
+          if (targetXRef.current !== null) targetXRef.current -= halfWidth;
+        }
+
+        track.style.transform = `translate3d(${posXRef.current.toFixed(2)}px, 0, 0)`;
       }
+
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPausedByUser, isHovering]);
+  }, []);
 
-  // 2. Deslizamento suave via GSAP até o card selecionado
+  // 2. Centralizar suavemente um card pelo índice
   const scrollToTreatmentIndex = useCallback((idx: number) => {
-    const container = carouselRef.current;
-    if (!container) return;
+    const track = trackRef.current;
+    if (!track || !track.parentElement) return;
 
-    const halfWidth = container.scrollWidth / 2;
-    const targetCardFirst = container.children[idx] as HTMLElement | undefined;
-    const targetCardSecond = container.children[idx + TREATMENTS.length] as HTMLElement | undefined;
+    const card = track.children[idx] as HTMLElement | undefined;
+    if (!card) return;
 
-    if (!targetCardFirst) return;
-
-    const firstLeft = Math.max(
-      0,
-      targetCardFirst.offsetLeft - (container.clientWidth / 2 - targetCardFirst.clientWidth / 2)
-    );
-    const secondLeft = targetCardSecond
-      ? Math.max(
-          0,
-          targetCardSecond.offsetLeft - (container.clientWidth / 2 - targetCardSecond.clientWidth / 2)
-        )
-      : firstLeft;
-
-    let finalTarget = firstLeft;
-    if (
-      container.scrollLeft > halfWidth * 0.6 &&
-      Math.abs(secondLeft - container.scrollLeft) < Math.abs(firstLeft - container.scrollLeft)
-    ) {
-      finalTarget = secondLeft;
-    }
-
-    gsap.killTweensOf(container);
-    gsap.to(container, {
-      scrollLeft: finalTarget,
-      duration: 1.0,
-      ease: "power3.out",
-    });
+    const viewportW = track.parentElement.clientWidth;
+    const centerOffset = (viewportW - card.offsetWidth) / 2;
+    targetXRef.current = -(card.offsetLeft - centerOffset);
 
     const menu = menuRef.current;
     if (menu) {
       const btn = menu.children[idx] as HTMLElement | undefined;
       if (btn) {
-        const menuLeft = Math.max(
-          0,
-          btn.offsetLeft - (menu.clientWidth / 2 - btn.clientWidth / 2)
-        );
-        gsap.killTweensOf(menu);
-        gsap.to(menu, {
-          scrollLeft: menuLeft,
-          duration: 0.75,
-          ease: "power2.out",
+        menu.scrollTo({
+          left: Math.max(0, btn.offsetLeft - (menu.clientWidth / 2 - btn.clientWidth / 2)),
+          behavior: "smooth",
         });
       }
     }
   }, []);
 
-  // Retoma a esteira se o usuário sair 100% da seção
+  // Retoma o looping contínuo quando o usuário rolar para fora da seção
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -135,6 +126,7 @@ export function TreatmentsGrid() {
       ([entry]) => {
         if (!entry.isIntersecting) {
           setIsPausedByUser(false);
+          targetXRef.current = null;
         }
       },
       { threshold: 0.05 }
@@ -155,6 +147,11 @@ export function TreatmentsGrid() {
     setActiveIndex(nextIdx);
     setIsPausedByUser(true);
     scrollToTreatmentIndex(nextIdx);
+  };
+
+  const handleResumeLoop = () => {
+    targetXRef.current = null;
+    setIsPausedByUser(false);
   };
 
   const closeModal = useCallback(() => setSelectedItem(null), []);
@@ -182,7 +179,7 @@ export function TreatmentsGrid() {
       <GeometricLines variant="treatments" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Cabeçalho Editorial Limpo (Sem mini-pill riscada) */}
+        {/* Cabeçalho Editorial Limpo */}
         <div className="flex flex-col md:flex-row md:items-end justify-between pb-6 border-b border-[#E2E8F0] dark:border-[#4AB426]/20 gap-4 mb-6">
           <div className="max-w-2xl">
             <span className="inline-block text-xs uppercase tracking-widest text-[#1B5E20] dark:text-[#4AB426] font-body font-semibold mb-2">
@@ -193,7 +190,7 @@ export function TreatmentsGrid() {
             </h2>
           </div>
           <p className="font-body text-xs sm:text-sm text-[#4A5568] dark:text-[#CBD5E1] max-w-md leading-relaxed">
-            Toque em um tratamento no menu para destacá-lo e pausar a vitrine, ou deslize livremente para conhecer cada opção.
+            Toque em um tratamento no menu para destacá-lo e pausar a vitrine, ou acompanhe o deslize contínuo para conhecer cada opção.
           </p>
         </div>
 
@@ -225,14 +222,18 @@ export function TreatmentsGrid() {
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
             {isPausedByUser ? (
-              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] px-3 py-1 rounded-full bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] font-medium">
+              <button
+                type="button"
+                onClick={handleResumeLoop}
+                className="inline-flex items-center gap-1.5 text-[0.6875rem] px-3 py-1 rounded-full bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#4AB426]/40 text-[#181C1A] dark:text-[#FFFFFF] font-medium cursor-pointer hover:border-[#4AB426]"
+              >
                 <Pause className="w-3 h-3 text-[#1B5E20] dark:text-[#4AB426]" />
-                <span>Seleção fixada • {TREATMENTS[activeIndex]?.shortTitle}</span>
-              </span>
+                <span>Seleção fixada • Clique para retomar vitrine</span>
+              </button>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-[0.6875rem] px-3 py-1 rounded-full bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/20 text-[#1B5E20] dark:text-[#4AB426] font-medium">
                 <Play className="w-3 h-3" />
-                <span>Vitrine em deslize suave ({TREATMENTS.length} especialidades)</span>
+                <span>Vitrine em looping contínuo ({TREATMENTS.length} especialidades)</span>
               </span>
             )}
           </div>
@@ -257,100 +258,110 @@ export function TreatmentsGrid() {
           </div>
         </div>
 
-        {/* Esteira Horizontal Contínua com Fotos em Cada Card */}
+        {/* Esteira Horizontal Contínua Infinita (GPU translate3d) */}
         <div
-          ref={carouselRef}
-          onMouseEnter={() => setIsHovering(true)}
-          onMouseLeave={() => setIsHovering(false)}
-          onTouchStart={() => setIsPausedByUser(true)}
-          className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-2 mb-8"
+          className="relative w-full overflow-hidden py-2 mb-8"
+          onMouseEnter={() => {
+            isHoveredRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isHoveredRef.current = false;
+          }}
+          onTouchStart={() => {
+            isHoveredRef.current = true;
+          }}
+          onTouchEnd={() => {
+            isHoveredRef.current = false;
+          }}
         >
-          {LOOP_TREATMENTS.map((trat, loopIdx) => {
-            const realIdx = loopIdx % TREATMENTS.length;
-            const isHighlighted = isPausedByUser && activeIndex === realIdx;
-            const waUrl = getWhatsAppLink(
-              `Olá! Gostaria de saber mais sobre ${trat.title} na OdontoCompany Lapa.`
-            );
+          <div ref={trackRef} className="flex w-max will-change-transform">
+            {LOOP_TREATMENTS.map((trat, loopIdx) => {
+              const realIdx = loopIdx % TREATMENTS.length;
+              const isHighlighted = isPausedByUser && activeIndex === realIdx;
+              const waUrl = getWhatsAppLink(
+                `Olá! Gostaria de saber mais sobre ${trat.title} na OdontoCompany Lapa.`
+              );
 
-            return (
-              <div
-                key={`${trat.slug}-${loopIdx}`}
-                onClick={() => handleSelectFromMenu(realIdx)}
-                className={`w-[275px] sm:w-[315px] shrink-0 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-500 cursor-pointer border group ${
-                  isHighlighted
-                    ? "bg-[#F4F7F5] dark:bg-[#1F2421] border-[#4AB426] shadow-[0_14px_34px_rgba(27,94,32,0.14)] ring-1 ring-[#4AB426]/40 scale-[1.01]"
-                    : "bg-[#FFFFFF] dark:bg-[#1F2421]/80 border-[#E2E8F0] dark:border-[#4AB426]/20 hover:border-[#4AB426]/70 shadow-xs"
-                }`}
-              >
-                <div>
-                  <div className="relative w-full aspect-[16/10] bg-[#E8EFEE] dark:bg-[#121614] overflow-hidden">
-                    <Image
-                      src={trat.image}
-                      alt={trat.title}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      sizes="320px"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#181C1A]/50 via-transparent to-transparent pointer-events-none" />
-                    <span className="absolute top-2.5 left-2.5 text-[0.625rem] font-body font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFFFFF]/95 dark:bg-[#181C1A]/90 text-[#1B5E20] dark:text-[#4AB426] backdrop-blur-sm shadow-2xs">
-                      {trat.shortTitle}
-                    </span>
-                    <span className="absolute top-2.5 right-2.5 p-1 rounded-full bg-[#FFFFFF]/85 dark:bg-[#181C1A]/85 text-[#4AB426]">
-                      <Sparkles className="w-3 h-3" />
-                    </span>
+              return (
+                <div
+                  key={`${trat.slug}-${loopIdx}`}
+                  onClick={() => handleSelectFromMenu(realIdx)}
+                  className={`mr-4 sm:mr-5 w-[275px] sm:w-[315px] shrink-0 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 cursor-pointer border group ${
+                    isHighlighted
+                      ? "bg-[#F4F7F5] dark:bg-[#1F2421] border-[#4AB426] shadow-[0_14px_34px_rgba(27,94,32,0.14)] ring-1 ring-[#4AB426]/40 scale-[1.01]"
+                      : "bg-[#FFFFFF] dark:bg-[#1F2421]/80 border-[#E2E8F0] dark:border-[#4AB426]/20 hover:border-[#4AB426]/70 shadow-xs"
+                  }`}
+                >
+                  <div>
+                    <div className="relative w-full aspect-[16/10] bg-[#E8EFEE] dark:bg-[#121614] overflow-hidden">
+                      <Image
+                        src={trat.image}
+                        alt={trat.title}
+                        fill
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        sizes="320px"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#181C1A]/50 via-transparent to-transparent pointer-events-none" />
+                      <span className="absolute top-2.5 left-2.5 text-[0.625rem] font-body font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFFFFF]/95 dark:bg-[#181C1A]/90 text-[#1B5E20] dark:text-[#4AB426] backdrop-blur-sm shadow-2xs">
+                        {trat.shortTitle}
+                      </span>
+                      <span className="absolute top-2.5 right-2.5 p-1 rounded-full bg-[#FFFFFF]/85 dark:bg-[#181C1A]/85 text-[#4AB426]">
+                        <Sparkles className="w-3 h-3" />
+                      </span>
+                    </div>
+
+                    <div className="p-4 sm:p-5 pb-3">
+                      <h3 className="font-heading text-base sm:text-lg font-semibold text-[#181C1A] dark:text-[#FFFFFF] mb-1.5 leading-snug group-hover:text-[#1B5E20] dark:group-hover:text-[#4AB426] transition-colors">
+                        {trat.title}
+                      </h3>
+                      <p className="font-body text-xs text-[#4A5568] dark:text-[#CBD5E1] leading-relaxed line-clamp-3">
+                        {trat.subtitle}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="p-4 sm:p-5 pb-3">
-                    <h3 className="font-heading text-base sm:text-lg font-semibold text-[#181C1A] dark:text-[#FFFFFF] mb-1.5 leading-snug group-hover:text-[#1B5E20] dark:group-hover:text-[#4AB426] transition-colors">
-                      {trat.title}
-                    </h3>
-                    <p className="font-body text-xs text-[#4A5568] dark:text-[#CBD5E1] leading-relaxed line-clamp-3">
-                      {trat.subtitle}
-                    </p>
+                  {/* Ações do Card */}
+                  <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[#E2E8F0]/70 dark:border-white/10 space-y-2 mt-auto">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsPausedByUser(true);
+                        setActiveIndex(realIdx);
+                        setSelectedItem(trat);
+                      }}
+                      className="w-full py-1.5 px-3 rounded-xl bg-[#F4F7F5] dark:bg-[#181C1A] border border-[#E2E8F0] dark:border-[#4AB426]/25 hover:border-[#4AB426] text-[0.6875rem] font-body font-semibold text-[#181C1A] dark:text-[#FFFFFF] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Info className="w-3.5 h-3.5 text-[#4AB426]" />
+                      <span>Ver benefícios e detalhes</span>
+                    </button>
+
+                    <div className="flex items-center justify-between pt-0.5 text-[0.6875rem] sm:text-xs font-body font-semibold">
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 text-[#1B5E20] dark:text-[#4AB426] hover:underline"
+                      >
+                        <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>WhatsApp</span>
+                      </a>
+
+                      <Link
+                        href={`/tratamentos/${trat.slug}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-[#4A5568] dark:text-[#CBD5E1] hover:text-[#1B5E20] dark:hover:text-[#4AB426]"
+                      >
+                        <span>Página completa</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-
-                {/* Ações do Card */}
-                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[#E2E8F0]/70 dark:border-white/10 space-y-2 mt-auto">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsPausedByUser(true);
-                      setActiveIndex(realIdx);
-                      setSelectedItem(trat);
-                    }}
-                    className="w-full py-1.5 px-3 rounded-xl bg-[#F4F7F5] dark:bg-[#181C1A] border border-[#E2E8F0] dark:border-[#4AB426]/25 hover:border-[#4AB426] text-[0.6875rem] font-body font-semibold text-[#181C1A] dark:text-[#FFFFFF] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Info className="w-3.5 h-3.5 text-[#4AB426]" />
-                    <span>Ver benefícios e detalhes</span>
-                  </button>
-
-                  <div className="flex items-center justify-between pt-0.5 text-[0.6875rem] sm:text-xs font-body font-semibold">
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-[#1B5E20] dark:text-[#4AB426] hover:underline"
-                    >
-                      <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
-                      <span>WhatsApp</span>
-                    </a>
-
-                    <Link
-                      href={`/tratamentos/${trat.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 text-[#4A5568] dark:text-[#CBD5E1] hover:text-[#1B5E20] dark:hover:text-[#4AB426]"
-                    >
-                      <span>Página completa</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Atalhos Rápidos para as 8 Páginas de Especialidades */}
@@ -372,7 +383,7 @@ export function TreatmentsGrid() {
         </div>
       </div>
 
-      {/* Modal Quick View do Tratamento (Estilo C31) */}
+      {/* Modal Quick View do Tratamento */}
       {selectedItem && (
         <div
           role="dialog"
