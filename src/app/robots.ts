@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://odontocompanylapa.com.br/sitemap.xml",
+    sitemap: "https://odontocompany.pages.dev/sitemap.xml",
   };
 }

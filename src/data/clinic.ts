@@ -3,6 +3,7 @@ export const CLINIC_DATA = {
   fullName: "OdontoCompany — Clínica Odontológica Lapa/PR",
   tagline: "Mais de 4 anos transformando sorrisos com excelência e tecnologia na Lapa.",
   experienceYears: 4,
+  siteUrl: "https://odontocompany.pages.dev",
   phone: "(41) 99999-7166",
   phoneRaw: "5541999997166",
   email: "contato@odontocompanylapa.com.br",

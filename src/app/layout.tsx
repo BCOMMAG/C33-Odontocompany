@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://odontocompanylapa.com.br"),
+  metadataBase: new URL("https://odontocompany.pages.dev"),
   title: "OdontoCompany Lapa/PR | Clínica Odontológica & Parceria UNIMED",
   description:
     "Clínica Odontológica OdontoCompany na Lapa/PR. Mais de 4 anos de tradição no Terminal Rodoviário José Ribas (2º Andar). Implantes, Aparelhos, Próteses, Canal e Atendimento UNIMED Odonto.",
@@ -31,22 +31,32 @@ export const metadata: Metadata = {
     "Terminal Rodoviário Lapa Odontologia",
   ],
   authors: [{ name: "OdontoCompany Lapa/PR" }],
+  alternates: {
+    canonical: "https://odontocompany.pages.dev",
+  },
   openGraph: {
     title: "OdontoCompany Lapa/PR | Transforme seu Sorriso com Confiança",
     description:
-      "Mais de 4 anos de tradição em odontologia de ponta na Lapa/PR. Atendimento facilitado para clientes UNIMED Odonto e equipe de especialistas.",
-    url: "https://odontocompanylapa.com.br",
+      "Mais de 4 anos de tradição em odontologia de ponta na Lapa/PR. Atendimento facilitado para clientes UNIMED Odonto e equipe de especialistas no Terminal Rodoviário.",
+    url: "https://odontocompany.pages.dev",
     siteName: "OdontoCompany Lapa",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "https://odontocompany.pages.dev/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "OdontoCompany Lapa/PR",
+        alt: "OdontoCompany Lapa/PR - Clínica Odontológica & UNIMED",
       },
     ],
     locale: "pt_BR",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OdontoCompany Lapa/PR | Clínica Odontológica & Parceria UNIMED",
+    description:
+      "Mais de 4 anos de tradição em odontologia de ponta na Lapa/PR. Atendimento facilitado para clientes UNIMED Odonto.",
+    images: ["https://odontocompany.pages.dev/og-image.jpg"],
   },
   icons: {
     icon: [
