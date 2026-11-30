@@ -5,17 +5,17 @@ export function generateClinicSchema() {
   return {
     "@context": "https://schema.org",
     "@type": ["Dentist", "MedicalBusiness", "LocalBusiness"],
-    "@id": "https://odontocompany.pages.dev/#clinic",
+    "@id": "https://odontocompanylapapr.pages.dev/#clinic",
     name: CLINIC_DATA.fullName,
     alternateName: "OdontoCompany Lapa",
     description: CLINIC_DATA.tagline,
-    url: "https://odontocompany.pages.dev",
-    logo: "https://odontocompany.pages.dev/logo-light.webp",
+    url: "https://odontocompanylapapr.pages.dev",
+    logo: "https://odontocompanylapapr.pages.dev/logo-light.webp",
     image: [
-      "https://odontocompany.pages.dev/og-image.jpg",
-      "https://odontocompany.pages.dev/hero_desktop.webp",
-      "https://odontocompany.pages.dev/fotos%20da%20cl%C3%ADnica/Exterior-rua.webp",
-      "https://odontocompany.pages.dev/fotos%20da%20cl%C3%ADnica/recep%C3%A7%C3%A3o.webp"
+      "https://odontocompanylapapr.pages.dev/og-image.jpg",
+      "https://odontocompanylapapr.pages.dev/hero_desktop.webp",
+      "https://odontocompanylapapr.pages.dev/fotos%20da%20cl%C3%ADnica/Exterior-rua.webp",
+      "https://odontocompanylapapr.pages.dev/fotos%20da%20cl%C3%ADnica/recep%C3%A7%C3%A3o.webp"
     ],
     telephone: CLINIC_DATA.phone,
     email: CLINIC_DATA.email,
