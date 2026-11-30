@@ -8,9 +8,24 @@ import { Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { GeometricLines } from "@/components/ui/GeometricLines";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { WhatsAppIcon } from "@/components/SocialIcons";
+import { useMarqueeLoop } from "@/hooks/useMarqueeLoop";
+
+// Duplica a base para cobrir confortavelmente telas 4K em uma única linha contínua
+const BASE_TEAM = [...TEAM_MEMBERS, ...TEAM_MEMBERS];
+const LOOP_TEAM = [...BASE_TEAM, ...BASE_TEAM];
 
 export function TeamSection() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  const {
+    trackRef,
+    stepByPixels,
+    cardInteractionProps,
+  } = useMarqueeLoop({
+    direction: "right", // Esquerda -> Direita
+    speed: 48,
+    isPaused: selectedIndex !== null,
+  });
 
   const closeModal = useCallback(() => setSelectedIndex(null), []);
   const nextMember = useCallback(
@@ -66,42 +81,69 @@ export function TeamSection() {
             </p>
           </div>
 
-          <MagneticButton strength={0.2} className="shrink-0">
-            <a
-              href={getWhatsAppLink("Olá! Gostaria de agendar uma consulta com a equipe da OdontoCompany Lapa.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-pill bg-[#1B5E20] text-white hover:bg-[#4AB426] hover:text-[#181C1A] dark:bg-[#4AB426] dark:text-[#181C1A] dark:hover:bg-[#1B5E20] dark:hover:text-white py-3 px-6 text-xs sm:text-sm font-semibold gap-2 shadow-sm hover-lift cursor-pointer"
-            >
-              <WhatsAppIcon className="w-4 h-4" />
-              <span>Agendar com Nossa Equipe</span>
-            </a>
-          </MagneticButton>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => stepByPixels(290)}
+                className="p-2.5 rounded-full bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] hover:border-[#4AB426] cursor-pointer transition-colors"
+                aria-label="Integrante anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => stepByPixels(-290)}
+                className="p-2.5 rounded-full bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] hover:border-[#4AB426] cursor-pointer transition-colors"
+                aria-label="Próximo integrante"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <MagneticButton strength={0.2} className="hidden sm:inline-flex">
+              <a
+                href={getWhatsAppLink("Olá! Gostaria de agendar uma consulta com a equipe da OdontoCompany Lapa.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill bg-[#1B5E20] text-white hover:bg-[#4AB426] hover:text-[#181C1A] dark:bg-[#4AB426] dark:text-[#181C1A] dark:hover:bg-[#1B5E20] dark:hover:text-white py-3 px-6 text-xs sm:text-sm font-semibold gap-2 shadow-sm hover-lift cursor-pointer"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                <span>Agendar com Nossa Equipe</span>
+              </a>
+            </MagneticButton>
+          </div>
         </div>
 
-        {/* Grid Responsiva de Pôsteres Oficiais da Equipe (sem cortes de rosto ou texto) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-          {TEAM_MEMBERS.map((member, idx) => (
-            <button
-              key={member.id}
-              type="button"
-              onClick={() => setSelectedIndex(idx)}
-              className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#E2E8F0] dark:border-[#4AB426]/20 bg-[#F4F7F5] dark:bg-[#1F2421] shadow-sm hover:shadow-xl hover:border-[#4AB426] transition-all duration-300 hover-lift text-left cursor-pointer"
-            >
-              <div className="relative w-full aspect-[9/16] overflow-hidden bg-[#181C1A]">
-                <Image
-                  src={member.image}
-                  alt={`${member.name} — ${member.role}`}
-                  fill
-                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                />
-                <span className="absolute top-3 right-3 p-2 rounded-full bg-white/85 dark:bg-[#181C1A]/85 text-[#181C1A] dark:text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
-                  <Maximize2 className="w-4 h-4" />
-                </span>
-              </div>
-            </button>
-          ))}
+        {/* Esteira Horizontal Contínua Infinita em ÚNICA LINHA (Esquerda -> Direita) */}
+        <div className="relative w-full overflow-hidden py-2">
+          <div ref={trackRef} className="flex w-max will-change-transform">
+            {LOOP_TEAM.map((member, loopIdx) => {
+              const realIdx = loopIdx % TEAM_MEMBERS.length;
+              return (
+                <button
+                  key={`${member.id}-${loopIdx}`}
+                  type="button"
+                  {...cardInteractionProps}
+                  onClick={() => setSelectedIndex(realIdx)}
+                  className="mr-4 sm:mr-6 w-[235px] sm:w-[260px] md:w-[275px] shrink-0 group relative flex flex-col overflow-hidden rounded-3xl border border-[#E2E8F0] dark:border-[#4AB426]/20 bg-[#F4F7F5] dark:bg-[#1F2421] shadow-sm hover:shadow-xl hover:border-[#4AB426] transition-all duration-300 hover-lift text-left cursor-pointer"
+                >
+                  <div className="relative w-full aspect-[9/16] overflow-hidden bg-[#181C1A]">
+                    <Image
+                      src={member.image}
+                      alt={`${member.name} — ${member.role}`}
+                      fill
+                      className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                      sizes="280px"
+                    />
+                    <span className="absolute top-3 right-3 p-2 rounded-full bg-white/85 dark:bg-[#181C1A]/85 text-[#181C1A] dark:text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
+                      <Maximize2 className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

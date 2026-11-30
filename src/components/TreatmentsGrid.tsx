@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { TREATMENTS, Treatment } from "@/data/treatments";
@@ -19,91 +19,53 @@ import {
 import { WhatsAppIcon } from "@/components/SocialIcons";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { GeometricLines } from "@/components/ui/GeometricLines";
+import { useMarqueeLoop } from "@/hooks/useMarqueeLoop";
 
-// Lista duplicada para criar loop lateral infinito contínuo via GPU translate3d
+// Duplicado 2x (cada metade = 8 cards ~2700px) para loop infinito contínuo
 const LOOP_TREATMENTS = [...TREATMENTS, ...TREATMENTS];
 
 export function TreatmentsGrid() {
   const sectionRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  // Estado mutável de alta performance para o loop 60/120fps em GPU
-  const posXRef = useRef<number>(0);
-  const targetXRef = useRef<number | null>(null);
-  const isHoveredRef = useRef<boolean>(false);
-  const isPausedRef = useRef<boolean>(false);
 
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Treatment | null>(null);
 
+  const {
+    trackRef,
+    scrollToElementIndex,
+    clearTarget,
+    cardInteractionProps,
+  } = useMarqueeLoop({
+    direction: "left",
+    speed: 55,
+    isPaused: isPausedByUser || selectedItem !== null,
+  });
+
+  // Retoma o looping contínuo quando o usuário rolar para fora da seção
   useEffect(() => {
-    isPausedRef.current = isPausedByUser;
-  }, [isPausedByUser]);
+    const section = sectionRef.current;
+    if (!section) return;
 
-  // 1. Esteira Contínua Ultra-Suave GPU via translate3d (imune a zoom do Windows ou scrollLeft)
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let rafId: number;
-    let lastTime = performance.now();
-    const speedPxPerSec = 52; // Deslizamento contínuo sereno e visível
-
-    const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      const halfWidth = track.scrollWidth / 2;
-
-      if (halfWidth > 0) {
-        if (targetXRef.current !== null) {
-          // Interpolação suave até o card selecionado
-          const diff = targetXRef.current - posXRef.current;
-          posXRef.current += diff * Math.min(1, dt * 7);
-          if (Math.abs(diff) < 0.8) {
-            posXRef.current = targetXRef.current;
-            targetXRef.current = null;
-          }
-        } else if (!prefersReduced && !isPausedRef.current && !isHoveredRef.current) {
-          posXRef.current -= speedPxPerSec * dt;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          setIsPausedByUser(false);
+          clearTarget();
         }
+      },
+      { threshold: 0.05 }
+    );
 
-        // Wrap infinito perfeito dentro da primeira metade [-halfWidth, 0]
-        if (posXRef.current <= -halfWidth) {
-          posXRef.current += halfWidth;
-          if (targetXRef.current !== null) targetXRef.current += halfWidth;
-        } else if (posXRef.current > 0) {
-          posXRef.current -= halfWidth;
-          if (targetXRef.current !== null) targetXRef.current -= halfWidth;
-        }
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [clearTarget]);
 
-        track.style.transform = `translate3d(${posXRef.current.toFixed(2)}px, 0, 0)`;
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, []);
-
-  // 2. Centralizar suavemente um card pelo índice
-  const scrollToTreatmentIndex = useCallback((idx: number) => {
-    const track = trackRef.current;
-    if (!track || !track.parentElement) return;
-
-    const card = track.children[idx] as HTMLElement | undefined;
-    if (!card) return;
-
-    const viewportW = track.parentElement.clientWidth;
-    const centerOffset = (viewportW - card.offsetWidth) / 2;
-    targetXRef.current = -(card.offsetLeft - centerOffset);
+  const handleSelectFromMenu = (idx: number) => {
+    setActiveIndex(idx);
+    setIsPausedByUser(true);
+    scrollToElementIndex(idx);
 
     const menu = menuRef.current;
     if (menu) {
@@ -115,60 +77,41 @@ export function TreatmentsGrid() {
         });
       }
     }
-  }, []);
-
-  // Retoma o looping contínuo quando o usuário rolar para fora da seção
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) {
-          setIsPausedByUser(false);
-          targetXRef.current = null;
-        }
-      },
-      { threshold: 0.05 }
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
-
-  const handleSelectFromMenu = (idx: number) => {
-    setActiveIndex(idx);
-    setIsPausedByUser(true);
-    scrollToTreatmentIndex(idx);
   };
 
   const handleArrowStep = (dir: number) => {
     const nextIdx = (activeIndex + dir + TREATMENTS.length) % TREATMENTS.length;
-    setActiveIndex(nextIdx);
-    setIsPausedByUser(true);
-    scrollToTreatmentIndex(nextIdx);
+    handleSelectFromMenu(nextIdx);
   };
 
   const handleResumeLoop = () => {
-    targetXRef.current = null;
+    clearTarget();
     setIsPausedByUser(false);
   };
 
-  const closeModal = useCallback(() => setSelectedItem(null), []);
+  const closeModal = () => {
+    setSelectedItem(null);
+    setIsPausedByUser(false);
+    clearTarget();
+  };
 
   useEffect(() => {
     if (!selectedItem) return;
     const orig = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        setSelectedItem(null);
+        setIsPausedByUser(false);
+        clearTarget();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = orig;
       window.removeEventListener("keydown", onKey);
     };
-  }, [selectedItem, closeModal]);
+  }, [selectedItem, clearTarget]);
 
   return (
     <section
@@ -190,7 +133,7 @@ export function TreatmentsGrid() {
             </h2>
           </div>
           <p className="font-body text-xs sm:text-sm text-[#4A5568] dark:text-[#CBD5E1] max-w-md leading-relaxed">
-            Toque em um tratamento no menu para destacá-lo e pausar a vitrine, ou acompanhe o deslize contínuo para conhecer cada opção.
+            Passe o mouse ou toque em um card para pausar e explorar detalhes, ou acompanhe nossa vitrine contínua.
           </p>
         </div>
 
@@ -258,22 +201,8 @@ export function TreatmentsGrid() {
           </div>
         </div>
 
-        {/* Esteira Horizontal Contínua Infinita (GPU translate3d) */}
-        <div
-          className="relative w-full overflow-hidden py-2 mb-8"
-          onMouseEnter={() => {
-            isHoveredRef.current = true;
-          }}
-          onMouseLeave={() => {
-            isHoveredRef.current = false;
-          }}
-          onTouchStart={() => {
-            isHoveredRef.current = true;
-          }}
-          onTouchEnd={() => {
-            isHoveredRef.current = false;
-          }}
-        >
+        {/* Esteira Horizontal Contínua Infinita (Direita -> Esquerda) */}
+        <div className="relative w-full overflow-hidden py-2 mb-8">
           <div ref={trackRef} className="flex w-max will-change-transform">
             {LOOP_TREATMENTS.map((trat, loopIdx) => {
               const realIdx = loopIdx % TREATMENTS.length;
@@ -285,7 +214,14 @@ export function TreatmentsGrid() {
               return (
                 <div
                   key={`${trat.slug}-${loopIdx}`}
-                  onClick={() => handleSelectFromMenu(realIdx)}
+                  {...cardInteractionProps}
+                  onClick={() => {
+                    if (isPausedByUser && activeIndex === realIdx) {
+                      handleResumeLoop();
+                    } else {
+                      handleSelectFromMenu(realIdx);
+                    }
+                  }}
                   className={`mr-4 sm:mr-5 w-[275px] sm:w-[315px] shrink-0 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 cursor-pointer border group ${
                     isHighlighted
                       ? "bg-[#F4F7F5] dark:bg-[#1F2421] border-[#4AB426] shadow-[0_14px_34px_rgba(27,94,32,0.14)] ring-1 ring-[#4AB426]/40 scale-[1.01]"
