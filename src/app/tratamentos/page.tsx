@@ -13,12 +13,12 @@ export const metadata: Metadata = {
 
 export default function TratamentosPage() {
   return (
-    <div className="py-16 sm:py-24">
+    <div className="pt-28 pb-16 sm:pt-32 sm:pb-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Topo da Página */}
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-[#1B5E20] dark:border-emerald-500/20 dark:bg-emerald-950/40 dark:text-[#4AB426]">
-            Odontologia de Alta Performance
+          <span className="inline-block text-xs uppercase tracking-widest text-[#1B5E20] dark:text-[#4AB426] font-body font-semibold mb-2">
+            • Odontologia de Alta Performance
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl dark:text-white">
             Nossos Tratamentos

@@ -16,6 +16,7 @@ export const CLINIC_DATA = {
     cep: "83750-000",
     fullAddress: "Terminal Rodoviário da Lapa — Av. Manoel Pedro, 1741, Centro, R. Hipólito Alves de Araújo, 0 — Segundo Andar, Lapa - PR, 83750-000",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Terminal+Rodoviario+da+Lapa+Avenida+Manoel+Pedro+1741+Lapa+PR",
+    mapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=OdontoCompany+Lapa+Terminal+Rodoviario+Jose+Ribas+Lapa+PR",
     embedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3596.5393046033107!2d-49.7185!3d-25.6178!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94dd0b95c0000001%3A0x9f2a0b1234567890!2sTerminal%20Rodovi%C3%A1rio%20Jos%C3%A9%20Ribas!5e0!3m2!1spt-BR!2sbr!4v1710000000000",
   },
   openingHours: [

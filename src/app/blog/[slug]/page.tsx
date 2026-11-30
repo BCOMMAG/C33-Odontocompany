@@ -55,7 +55,7 @@ export default async function BlogPostDetailPage({ params }: PageProps) {
   );
 
   return (
-    <div className="py-12 sm:py-20">
+    <div className="pt-28 pb-16 sm:pt-32 sm:pb-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">

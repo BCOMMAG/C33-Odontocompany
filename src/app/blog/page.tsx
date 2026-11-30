@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { BLOG_POSTS } from "@/data/blog";
-import { BookOpen, Clock, ArrowRight, Sparkles } from "lucide-react";
+import { Clock, ArrowRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -12,13 +12,12 @@ export const metadata: Metadata = {
 
 export default function BlogPage() {
   return (
-    <div className="py-16 sm:py-24">
+    <div className="pt-28 pb-16 sm:pt-32 sm:pb-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Cabeçalho */}
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-[#1B5E20] dark:border-emerald-500/20 dark:bg-emerald-950/40 dark:text-[#4AB426]">
-            <BookOpen className="h-3.5 w-3.5" />
-            Central de Saúde e Sorriso
+          <span className="inline-block text-xs uppercase tracking-widest text-[#1B5E20] dark:text-[#4AB426] font-body font-semibold mb-2">
+            • Central de Saúde e Sorriso
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl dark:text-white">
             Blog OdontoCompany Lapa

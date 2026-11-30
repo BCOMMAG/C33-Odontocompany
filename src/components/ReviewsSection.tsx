@@ -1,105 +1,131 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { GOOGLE_REVIEWS } from "@/data/reviews";
-import { Star, Quote, CheckCircle } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+import { CLINIC_DATA } from "@/data/clinic";
+import { Star, Quote, ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
+import { GeometricLines } from "@/components/ui/GeometricLines";
 
 export function ReviewsSection() {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".review-card", {
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: "top 80%",
-        },
-        opacity: 0,
-        y: 30,
-        stagger: 0.08,
-        duration: 0.6,
-        ease: "power2.out",
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
+  const scrollByCard = (dir: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 350, behavior: "smooth" });
+  };
 
   return (
-    <section ref={containerRef} className="py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Cabeçalho da Seção */}
-        <div className="text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-900 dark:border-amber-500/20 dark:bg-amber-950/40 dark:text-amber-300">
-            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-            <span>Nota 4.9 no Google Avaliações</span>
+    <section
+      id="avaliacoes"
+      className="py-16 sm:py-24 bg-[#FFFFFF] dark:bg-[#181C1A] border-y border-[#E2E8F0] dark:border-[#4AB426]/15 relative overflow-hidden"
+    >
+      <GeometricLines variant="reviews" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        {/* Cabeçalho + Selo Oficial Google à Direita (Estilo C31-RicardoToledo) */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
+          <div className="max-w-2xl">
+            <span className="inline-block text-xs uppercase tracking-widest text-[#1B5E20] dark:text-[#4AB426] font-body font-semibold mb-2">
+              • Reputação Verificada
+            </span>
+            <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl text-[#181C1A] dark:text-[#FFFFFF] font-semibold leading-tight">
+              O que dizem nossos pacientes
+            </h2>
+            <p className="font-body text-xs sm:text-sm text-[#4A5568] dark:text-[#CBD5E1] mt-2">
+              Mais de 4 anos de atendimento atencioso e tratamentos sob supervisão do Dr. Nathan na Lapa/PR.
+            </p>
           </div>
 
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl lg:text-5xl dark:text-white">
-            O que Nossos Pacientes Dizem
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-base text-gray-600 sm:text-lg dark:text-gray-300">
-            Mais de 4 anos de carinho, dedicação e confiança comprovados por quem já
-            transformou o sorriso conosco na Lapa.
-          </p>
+          {/* Badge Google 4.9 Estrelas + Setas de Controle */}
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/25 shrink-0">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-heading text-2xl sm:text-3xl font-bold text-[#181C1A] dark:text-[#FFFFFF]">
+                  4.9
+                </span>
+                <div className="flex items-center gap-0.5 text-amber-400">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-amber-400" />
+                  ))}
+                </div>
+              </div>
+              <p className="text-xs font-body text-[#4A5568] dark:text-[#CBD5E1] mt-0.5">
+                <strong className="text-[#181C1A] dark:text-[#FFFFFF]">
+                  {GOOGLE_REVIEWS.length}+ avaliações
+                </strong>{" "}
+                no Google
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollByCard(-1)}
+                className="p-2 rounded-full bg-[#FFFFFF] dark:bg-[#181C1A] border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] hover:border-[#4AB426] cursor-pointer transition-colors"
+                aria-label="Avaliações anteriores"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByCard(1)}
+                className="p-2 rounded-full bg-[#FFFFFF] dark:bg-[#181C1A] border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] hover:border-[#4AB426] cursor-pointer transition-colors"
+                aria-label="Próximas avaliações"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Grade de Depoimentos Reais */}
-        <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Carrossel Horizontal Suave de Depoimentos Reais */}
+        <div
+          ref={trackRef}
+          className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth py-2 mb-6"
+        >
           {GOOGLE_REVIEWS.map((rev, index) => (
-            <div
+            <article
               key={index}
-              className="review-card relative flex flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-lg dark:border-white/10 dark:bg-[#181C1A]"
+              className="w-[295px] sm:w-[350px] shrink-0 rounded-2xl bg-[#F4F7F5] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/20 hover:border-[#4AB426]/60 transition-colors p-5 sm:p-6 flex flex-col justify-between"
             >
               <div>
-                {/* Estrelas & Ícone de Aspas */}
-                <div className="flex items-center justify-between">
-                  <div className="flex text-amber-400">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-0.5 text-amber-400">
                     {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-amber-400" />
+                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
                     ))}
                   </div>
-                  <Quote className="h-6 w-6 text-gray-300 dark:text-gray-700" />
+                  <Quote className="w-4 h-4 text-[#4AB426]/50" />
                 </div>
 
-                {/* Texto do Comentário */}
-                <p className="mt-4 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+                <p className="font-body text-xs sm:text-sm text-[#181C1A] dark:text-[#FFFFFF] leading-relaxed">
                   &ldquo;{rev.comment}&rdquo;
                 </p>
               </div>
 
-              {/* Autor e Dados */}
-              <div className="mt-6 border-t border-gray-100 pt-4 dark:border-white/5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                      {rev.author}
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                      {rev.badge && <span>{rev.badge}</span>}
-                    </div>
-                  </div>
-
-                  <span className="text-[11px] text-gray-400 dark:text-gray-400">
-                    {rev.date}
-                  </span>
-                </div>
-
-                <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#1B5E20] dark:text-[#4AB426]">
-                  <CheckCircle className="h-3 w-3" />
-                  <span>Avaliação verificada no Google</span>
-                </div>
+              <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-white/10">
+                <p className="font-heading text-sm font-semibold text-[#181C1A] dark:text-[#FFFFFF]">
+                  {rev.author}
+                </p>
+                <p className="text-[0.6875rem] font-body text-[#4A5568] dark:text-[#94A3B8]">
+                  {rev.badge ? `${rev.badge} • ` : ""}
+                  {rev.date}
+                </p>
               </div>
-            </div>
+            </article>
           ))}
+        </div>
+
+        <div className="text-center">
+          <a
+            href={CLINIC_DATA.address.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-body font-semibold text-[#1B5E20] dark:text-[#4AB426] hover:underline"
+          >
+            <span>Ver localização e avaliações completas no Google Maps</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
     </section>

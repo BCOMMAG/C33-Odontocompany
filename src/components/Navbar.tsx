@@ -1,171 +1,353 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { ThemeToggle } from "./ui/ThemeToggle";
+import Link from "next/link";
 import { CLINIC_DATA, getWhatsAppLink } from "@/data/clinic";
-import { Menu, X, CalendarCheck, ShieldCheck, PhoneCall } from "lucide-react";
+import { TREATMENTS } from "@/data/treatments";
+import { useTheme } from "@/components/providers/ThemeProvider";
+import { Menu, X, ChevronDown, Sun, Moon, Phone, ArrowUpRight } from "lucide-react";
+import { WhatsAppIcon } from "@/components/SocialIcons";
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSubmenuOpen, setDesktopSubmenuOpen] = useState(false);
+  const [mobileSubmenuOpen, setMobileSubmenuOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 25);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
-    { label: "Início", href: "/" },
-    { label: "Tratamentos", href: "/tratamentos" },
-    { label: "Sobre a Clínica", href: "/sobre" },
-    { label: "Convênio UNIMED", href: "/convenios" },
-    { label: "Blog", href: "/blog" },
-    { label: "Contato", href: "/contato" },
-  ];
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (
+      typeof window !== "undefined" &&
+      (window.location.pathname === "/" || window.location.pathname === "")
+    ) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   return (
     <>
-      {/* Topbar Institucional com Aviso de Unimed e Horários */}
-      <div className="hidden border-b border-emerald-900/10 bg-[#1B5E20] py-2 text-xs font-medium text-white md:block dark:border-white/10 dark:bg-[#121614]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 font-semibold text-emerald-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#4AB426]" />
-              Atendimento UNIMED Odonto & Particular em Lapa/PR
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="text-emerald-100">
-              Terminal Rodoviário José Ribas (2º Andar)
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-emerald-100">Seg a Sex até 20h | Sáb até 12h</span>
-            <span className="text-white/40">•</span>
-            <a
-              href={getWhatsAppLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-white hover:text-emerald-200"
-            >
-              <PhoneCall className="h-3 w-3 text-[#4AB426]" />
-              {CLINIC_DATA.phone}
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Header Principal Fixo */}
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-          scrolled
-            ? "border-b border-gray-200/80 bg-white/95 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-[#181C1A]/95 dark:shadow-black/20"
-            : "border-b border-transparent bg-white/80 backdrop-blur-sm dark:bg-[#181C1A]/80"
+        className={`fixed top-0 left-0 right-0 w-full z-40 transition-all duration-300 ${
+          isScrolled
+            ? "bg-[#FFFFFF]/95 dark:bg-[#181C1A]/95 backdrop-blur-md shadow-[0_4px_24px_rgba(24,28,26,0.08)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] border-b border-[#E2E8F0] dark:border-[#4AB426]/20 py-2 sm:py-2.5"
+            : "bg-transparent backdrop-blur-none border-b border-transparent py-3 sm:py-4"
         }`}
       >
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Logo Desacoplada com Retorno à Home */}
-          <Link
-            href="/"
-            className="group relative flex items-center focus:outline-none"
-            aria-label="OdontoCompany Lapa - Voltar para a página inicial"
-          >
-            <div className="relative h-12 w-44 sm:h-14 sm:w-52 md:w-56 transition-transform duration-300 group-hover:scale-[1.02]">
-              {/* Logo Modo Claro */}
-              <Image
-                src="/logo-light.webp"
-                alt="OdontoCompany Lapa"
-                fill
-                priority
-                className="object-contain object-left block dark:hidden"
-                sizes="(max-width: 768px) 180px, 240px"
-              />
-              {/* Logo Modo Escuro */}
-              <Image
-                src="/logo-dark.webp"
-                alt="OdontoCompany Lapa"
-                fill
-                priority
-                className="object-contain object-left hidden dark:block"
-                sizes="(max-width: 768px) 180px, 240px"
-              />
-            </div>
-          </Link>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-3">
+            {/* Logotipo adaptada ao tema Claro / Escuro com retorno suave ao início */}
+            <Link
+              href="/"
+              onClick={handleLogoClick}
+              className="flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4AB426] rounded-lg shrink-0"
+              aria-label={`Ir para o início — ${CLINIC_DATA.name}`}
+            >
+              <div className="relative h-12 sm:h-14 md:h-16 w-44 sm:w-52 md:w-56 transition-transform duration-300 group-hover:scale-[1.02]">
+                <Image
+                  src="/logo-light.webp"
+                  alt={CLINIC_DATA.name}
+                  fill
+                  priority
+                  className="object-contain object-left block dark:hidden"
+                  sizes="(max-width: 640px) 180px, 240px"
+                />
+                <Image
+                  src="/logo-dark.webp"
+                  alt={CLINIC_DATA.name}
+                  fill
+                  priority
+                  className="object-contain object-left hidden dark:block"
+                  sizes="(max-width: 640px) 180px, 240px"
+                />
+              </div>
+            </Link>
 
-          {/* Links Desktop */}
-          <nav className="hidden items-center gap-7 lg:flex">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-gray-700 transition-colors duration-200 hover:text-[#1B5E20] dark:text-gray-200 dark:hover:text-[#4AB426]"
-              >
-                {link.label}
+            {/* Navegação Desktop */}
+            <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-xs font-body font-semibold uppercase tracking-wider text-[#181C1A] dark:text-[#FFFFFF]">
+              <Link href="/#inicio" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                Início
               </Link>
-            ))}
-          </nav>
 
-          {/* Ações Direitas (Tema + Botão CTA) */}
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
+              {/* Dropdown de Tratamentos */}
+              <div
+                className="relative"
+                onMouseEnter={() => setDesktopSubmenuOpen(true)}
+                onMouseLeave={() => setDesktopSubmenuOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setDesktopSubmenuOpen((prev) => !prev)}
+                  className="flex items-center gap-1 hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors uppercase cursor-pointer py-2"
+                  aria-expanded={desktopSubmenuOpen}
+                >
+                  <span>Tratamentos</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      desktopSubmenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
 
-            <a
-              href={getWhatsAppLink("Olá! Gostaria de agendar uma avaliação na OdontoCompany Lapa.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary-accessible hidden px-5 py-2.5 text-sm sm:inline-flex"
-            >
-              <CalendarCheck className="h-4 w-4" />
-              <span>Agendar Avaliação</span>
-            </a>
+                {desktopSubmenuOpen && (
+                  <div className="absolute top-full left-0 w-72 pt-1.5 z-50">
+                    <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#E2E8F0] dark:border-[#4AB426]/20 shadow-xl p-2 space-y-1">
+                      <Link
+                        href="/#tratamentos"
+                        onClick={() => setDesktopSubmenuOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-[0.75rem] font-semibold text-[#1B5E20] dark:text-[#4AB426] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] transition-colors"
+                      >
+                        Vitrine de Tratamentos
+                      </Link>
+                      <Link
+                        href="/tratamentos"
+                        onClick={() => setDesktopSubmenuOpen(false)}
+                        className="block px-3.5 py-2 rounded-xl text-[0.75rem] font-semibold text-[#181C1A] dark:text-[#FFFFFF] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] transition-colors"
+                      >
+                        Catálogo Completo
+                      </Link>
+                      <div className="h-px bg-[#E2E8F0] dark:bg-white/10 my-1" />
+                      {TREATMENTS.map((trat) => (
+                        <Link
+                          key={trat.slug}
+                          href={`/tratamentos/${trat.slug}`}
+                          onClick={() => setDesktopSubmenuOpen(false)}
+                          className="block px-3.5 py-2 rounded-xl text-[0.75rem] normal-case tracking-normal font-medium text-[#181C1A] dark:text-[#E2E8F0] hover:bg-[#F4F7F5] dark:hover:bg-[#181C1A] hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors"
+                        >
+                          {trat.shortTitle}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-            {/* Botão Hambúrguer Mobile */}
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white/80 p-2 text-gray-700 shadow-sm transition-colors hover:bg-gray-100 focus:outline-none lg:hidden dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
-              aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
-            >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+              <Link href="/convenios" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                UNIMED
+              </Link>
+              <Link href="/sobre" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                A Clínica
+              </Link>
+              <Link href="/#avaliacoes" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                Avaliações
+              </Link>
+              <Link href="/blog" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                Blog
+              </Link>
+              <Link href="/contato" className="hover:text-[#1B5E20] dark:hover:text-[#4AB426] transition-colors">
+                Contato
+              </Link>
+            </nav>
+
+            {/* Controles Direitos */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro"}
+                title={theme === "dark" ? "Modo Claro" : "Modo Escuro"}
+                className="p-2 sm:p-2.5 rounded-full bg-[#FFFFFF]/90 dark:bg-[#1F2421]/90 border border-[#E2E8F0] dark:border-[#4AB426]/25 text-[#181C1A] dark:text-[#FFFFFF] hover:border-[#4AB426] transition-all cursor-pointer shadow-2xs"
+              >
+                {theme === "dark" ? (
+                  <Sun className="w-4 h-4 text-[#4AB426]" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#1B5E20]" />
+                )}
+              </button>
+
+              <a
+                href={getWhatsAppLink("Olá! Gostaria de agendar uma avaliação na OdontoCompany Lapa.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill bg-[#1B5E20] hover:bg-[#4AB426] text-white hover:text-[#181C1A] dark:bg-[#4AB426] dark:hover:bg-[#1B5E20] dark:text-[#181C1A] dark:hover:text-white gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-3.5 sm:px-5 text-xs font-semibold shadow-sm hover-lift cursor-pointer"
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span>Agendar</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-full text-[#181C1A] dark:text-[#FFFFFF] hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421] transition-colors cursor-pointer"
+                aria-label="Abrir menu de navegação"
+                aria-expanded={mobileMenuOpen}
+              >
+                <Menu className="w-6 h-6" />
+              </button>
+            </div>
           </div>
         </div>
+      </header>
 
-        {/* Menu Mobile Dropdown */}
-        {isOpen && (
-          <div className="border-b border-gray-200 bg-white px-4 pt-3 pb-6 shadow-xl lg:hidden dark:border-white/10 dark:bg-[#181C1A]">
-            <div className="flex flex-col gap-1.5">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-lg px-4 py-2.5 text-base font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/5"
-                >
-                  {link.label}
-                </Link>
-              ))}
+      {/* Drawer Menu Mobile */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#181C1A]/75 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
 
-              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-white/10">
-                <a
-                  href={getWhatsAppLink("Olá! Gostaria de agendar uma avaliação na OdontoCompany Lapa.")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setIsOpen(false)}
-                  className="btn-primary-accessible w-full py-3 text-center text-sm font-semibold"
+          <div className="fixed top-0 right-0 bottom-0 w-[85vw] max-w-sm bg-[#FFFFFF] dark:bg-[#181C1A] text-[#181C1A] dark:text-[#FFFFFF] shadow-2xl flex flex-col justify-between p-6 overflow-y-auto border-l border-[#E2E8F0] dark:border-[#4AB426]/20">
+            <div>
+              <div className="flex items-center justify-between pb-5 border-b border-[#E2E8F0] dark:border-white/10">
+                <div className="relative h-11 w-40">
+                  <Image
+                    src="/logo-light.webp"
+                    alt={CLINIC_DATA.name}
+                    fill
+                    className="object-contain object-left block dark:hidden"
+                    sizes="160px"
+                  />
+                  <Image
+                    src="/logo-dark.webp"
+                    alt={CLINIC_DATA.name}
+                    fill
+                    className="object-contain object-left hidden dark:block"
+                    sizes="160px"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-2 rounded-full hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421] transition-colors cursor-pointer"
+                  aria-label="Fechar menu"
                 >
-                  <CalendarCheck className="h-4 w-4" />
-                  <span>Agendar Avaliação pelo WhatsApp</span>
-                </a>
+                  <X className="w-6 h-6" />
+                </button>
               </div>
+
+              <nav className="flex flex-col gap-1 py-5 text-sm font-body font-semibold">
+                <Link
+                  href="/#inicio"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Início
+                </Link>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileSubmenuOpen((prev) => !prev)}
+                    className="w-full py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421] flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Tratamentos</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        mobileSubmenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {mobileSubmenuOpen && (
+                    <div className="pl-4 pr-2 py-1 space-y-1 border-l-2 border-[#4AB426]/50 ml-3 mt-1">
+                      <Link
+                        href="/tratamentos"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block py-1.5 px-2 text-xs font-bold text-[#1B5E20] dark:text-[#4AB426]"
+                      >
+                        Todos os Tratamentos
+                      </Link>
+                      {TREATMENTS.map((trat) => (
+                        <Link
+                          key={trat.slug}
+                          href={`/tratamentos/${trat.slug}`}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block py-1.5 px-2 text-xs font-medium text-[#4A5568] dark:text-[#CBD5E1] hover:text-[#1B5E20]"
+                        >
+                          {trat.shortTitle}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <Link
+                  href="/convenios"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Convênio UNIMED
+                </Link>
+                <Link
+                  href="/sobre"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Sobre a Clínica
+                </Link>
+                <Link
+                  href="/#avaliacoes"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Avaliações no Google
+                </Link>
+                <Link
+                  href="/blog"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Blog &amp; Dicas
+                </Link>
+                <Link
+                  href="/contato"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421]"
+                >
+                  Contato &amp; Mapa
+                </Link>
+                <Link
+                  href="/links"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2.5 px-3 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-[#1F2421] flex items-center justify-between text-[#1B5E20] dark:text-[#4AB426]"
+                >
+                  <span>Central de Links</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </nav>
+            </div>
+
+            <div className="pt-4 border-t border-[#E2E8F0] dark:border-white/10 space-y-3">
+              <div className="text-xs text-[#4A5568] dark:text-[#CBD5E1] flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-[#4AB426]" />
+                <span>{CLINIC_DATA.phone} • Lapa/PR</span>
+              </div>
+              <a
+                href={getWhatsAppLink("Olá! Gostaria de agendar uma avaliação na OdontoCompany Lapa.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn-primary-accessible w-full py-3.5 text-sm font-semibold"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                <span>Agendar no WhatsApp</span>
+              </a>
             </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
     </>
   );
 }

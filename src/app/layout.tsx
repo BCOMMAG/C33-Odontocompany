@@ -1,11 +1,25 @@
 import type { Metadata, Viewport } from "next";
+import { Outfit, Manrope } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
+import { CustomCursor } from "@/components/ui/CustomCursor";
+import { LayoutShell } from "@/components/LayoutShell";
 import { generateClinicSchema } from "@/lib/schema";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-heading",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   themeColor: [
@@ -18,7 +32,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://odontocompanylapapr.pages.dev"),
-  title: "OdontoCompany Lapa/PR | Clínica Odontológica & Parceria UNIMED",
+  title: {
+    default: "OdontoCompany Lapa/PR | Clínica Odontológica & Parceria UNIMED",
+    template: "%s | OdontoCompany Lapa/PR",
+  },
   description:
     "Clínica Odontológica OdontoCompany na Lapa/PR. Mais de 4 anos de tradição no Terminal Rodoviário José Ribas (2º Andar). Implantes, Aparelhos, Próteses, Canal e Atendimento UNIMED Odonto.",
   keywords: [
@@ -62,6 +79,7 @@ export const metadata: Metadata = {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.ico" },
     ],
     apple: [{ url: "/favicon-apple-touch-icon.png", sizes: "180x180" }],
   },
@@ -75,22 +93,18 @@ export default function RootLayout({
   const schemaData = generateClinicSchema();
 
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" className={`${outfit.variable} ${manrope.variable}`} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
         />
       </head>
-      <body className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased transition-colors duration-300">
+      <body className="min-h-screen font-body bg-[#FFFFFF] text-[#181C1A] dark:bg-[#181C1A] dark:text-[#FFFFFF] antialiased transition-colors duration-300">
         <ThemeProvider>
+          <CustomCursor />
           <SmoothScroll>
-            <div className="flex min-h-screen flex-col">
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
-              <FloatingWhatsApp />
-            </div>
+            <LayoutShell>{children}</LayoutShell>
           </SmoothScroll>
         </ThemeProvider>
       </body>
